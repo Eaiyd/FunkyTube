@@ -16,13 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack project zip (if present)
+      - name: Unpack source bundle
         run: |
-          if [ -f "FunkyTube-Android-v1.0.0.zip" ]; then
-            rm -rf _unpack && mkdir -p _unpack
-            unzip -qo FunkyTube-Android-v1.0.0.zip -d _unpack
-            cp -a _unpack/FunkyTube/. .
-            rm -rf _unpack
+          if [ -f "funky_tube_bundle.txt" ]; then
+            base64 -d funky_tube_bundle.txt | tar -xzf -
           fi
 
       - name: Set up JDK 17
