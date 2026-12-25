@@ -1,1 +1,56 @@
+name: Unpack, Test, Build APK & Release
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack project zip (if present)
+        run: |
+          if [ -f "FunkyTube-Android-v1.0.0.zip" ]; then
+            rm -rf _unpack && mkdir -p _unpack
+            unzip -qo FunkyTube-Android-v1.0.0.zip -d _unpack
+            cp -a _unpack/FunkyTube/. .
+            rm -rf _unpack
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run unit tests & build debug APK
+        run: gradle test assembleDebug --stacktrace
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: funky-tube-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release v1.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Funky Tube v1.0.0
+          body: "Initial release of Funky Tube — YouTube SEO keyword suggestion app (EN/BN/HI Deep Search, Tag Box X/500, Hashtags, UTF-8 BOM CSV export, In-App Self-Updater)."
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
